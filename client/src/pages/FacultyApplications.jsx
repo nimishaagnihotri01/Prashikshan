@@ -1,14 +1,26 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import DataTable from "../components/DataTable.jsx";
 import EmptyState from "../components/EmptyState.jsx";
 import LoadingSpinner from "../components/LoadingSpinner.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import api from "../services/api.js";
+import {
+  ActivityTimeline,
+  Alert,
+  Avatar,
+  PageShell,
+  ReportDownload,
+  StatusBadge,
+  VerificationBadge,
+  applicationStatusOptions,
+} from "../components/ui.jsx";
 
-// FacultyApplications shows all student internship applications and statuses.
 function FacultyApplications() {
   const [applications, setApplications] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("all");
 
   useEffect(() => {
     const loadApplications = async () => {
@@ -27,8 +39,36 @@ function FacultyApplications() {
     loadApplications();
   }, []);
 
+  const filteredApplications = useMemo(() => {
+    const query = search.toLowerCase();
+    const statusAliases = {
+      Applied: ["Applied", "PENDING"],
+      Shortlisted: ["Shortlisted", "SHORTLISTED"],
+      Selected: ["Selected", "SELECTED"],
+      Rejected: ["Rejected", "REJECTED"],
+    };
+
+    return applications.filter((application) => {
+      const matchesSearch = [
+        application.student?.name,
+        application.internship?.title,
+        application.internship?.company,
+        application.status,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(query);
+      const matchesStatus =
+        status === "all" ||
+        application.status === status ||
+        (statusAliases[status] || []).includes(application.status);
+
+      return matchesSearch && matchesStatus;
+    });
+  }, [applications, search, status]);
+
   return (
-    <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <PageShell>
       <PageHeader
         eyebrow="Faculty"
         title="Applications"
@@ -36,59 +76,95 @@ function FacultyApplications() {
       />
 
       {isLoading && <LoadingSpinner label="Loading applications..." />}
+      {error && <Alert type="error">{error}</Alert>}
 
-      {error && (
-        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
-
-      {!isLoading && !error && applications.length === 0 && (
-        <EmptyState
-          title="No applications found"
-          message="Applications submitted by students will appear here."
+      {!isLoading && !error && (
+        <DataTable
+          rows={filteredApplications}
+          search={search}
+          setSearch={setSearch}
+          searchPlaceholder="Search student, company, internship"
+          filters={[
+            {
+              label: "Status",
+              value: status,
+              onChange: setStatus,
+              options: [
+                ...applicationStatusOptions,
+              ],
+            },
+          ]}
+          emptyState={<EmptyState title="No applications found" message="Applications submitted by students will appear here." />}
+          columns={[
+            {
+              key: "student",
+              header: "Student",
+              sortValue: (application) => application.student?.name,
+              render: (application) => (
+                <div className="flex items-center gap-3">
+                  <Avatar name={application.student?.name} size="sm" />
+                  <div>
+                    <p className="font-semibold text-slate-950">{application.student?.name}</p>
+                    <div className="mt-2">
+                      <VerificationBadge
+                        role="STUDENT"
+                        status={application.student?.verificationStatus}
+                        verifiedBy={application.student?.verifiedBy}
+                        verifiedAt={application.student?.verifiedAt}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ),
+            },
+            {
+              key: "internship",
+              header: "Internship",
+              sortValue: (application) => application.internship?.title,
+              render: (application) => application.internship?.title,
+            },
+            {
+              key: "company",
+              header: "Company",
+              sortValue: (application) => application.internship?.company,
+              render: (application) => application.internship?.company,
+            },
+            {
+              key: "status",
+              header: "Status",
+              sortValue: (application) => application.status,
+              render: (application) => <StatusBadge status={application.status} />,
+            },
+            {
+              key: "applied",
+              header: "Applied",
+              sortValue: (application) => application.appliedAt,
+              render: (application) => new Date(application.appliedAt).toLocaleDateString(),
+            },
+            {
+              key: "latest",
+              header: "Latest Update",
+              sortValue: (application) => application.statusHistory?.[application.statusHistory.length - 1]?.changedAt || application.appliedAt,
+              render: (application) => {
+                const latest = application.statusHistory?.[application.statusHistory.length - 1]?.changedAt || application.appliedAt;
+                return latest ? new Date(latest).toLocaleString() : "Not updated";
+              },
+            },
+            {
+              key: "timeline",
+              header: "Timeline",
+              sortValue: (application) => application.activities?.[application.activities.length - 1]?.createdAt || "",
+              render: (application) => (
+                <div className="grid max-w-sm gap-3">
+                  <ActivityTimeline activities={application.activities || []} />
+                  <ReportDownload application={application} />
+                </div>
+              ),
+            },
+          ]}
         />
       )}
-
-      {!isLoading && !error && applications.length > 0 && (
-        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-slate-500">
-                <tr>
-                  <th className="px-6 py-3 font-semibold">Student</th>
-                  <th className="px-6 py-3 font-semibold">Internship</th>
-                  <th className="px-6 py-3 font-semibold">Company</th>
-                  <th className="px-6 py-3 font-semibold">Status</th>
-                  <th className="px-6 py-3 font-semibold">Applied</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {applications.map((application) => (
-                  <tr key={application._id} className="hover:bg-slate-50">
-                    <td className="px-6 py-4 font-medium text-secondary">
-                      {application.student?.name}
-                    </td>
-                    <td className="px-6 py-4 text-slate-600">
-                      {application.internship?.title}
-                    </td>
-                    <td className="px-6 py-4 text-slate-600">
-                      {application.internship?.company}
-                    </td>
-                    <td className="px-6 py-4 text-slate-600">
-                      {application.status}
-                    </td>
-                    <td className="px-6 py-4 text-slate-600">
-                      {new Date(application.appliedAt).toLocaleDateString()}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-    </section>
+    </PageShell>
   );
 }
 

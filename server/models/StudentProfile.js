@@ -13,6 +13,11 @@ const studentProfileSchema = new mongoose.Schema({
     default: "",
     trim: true,
   },
+  institute: {
+    type: String,
+    default: "",
+    trim: true,
+  },
   department: {
     type: String,
     default: "",
@@ -23,9 +28,24 @@ const studentProfileSchema = new mongoose.Schema({
     default: "",
     trim: true,
   },
+  enrollmentNumber: {
+    type: String,
+    default: "",
+    trim: true,
+  },
   skills: {
     type: [String],
     default: [],
+  },
+  collegeIdCard: {
+    type: String,
+    default: "",
+    trim: true,
+  },
+  resume: {
+    type: String,
+    default: "",
+    trim: true,
   },
   resumeLink: {
     type: String,
@@ -52,7 +72,47 @@ const studentProfileSchema = new mongoose.Schema({
     default: "",
     trim: true,
   },
+  verifiedByFaculty: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
+    default: null,
+  },
+  verifiedCollege: {
+    type: String,
+    default: "",
+    trim: true,
+  },
+  verificationDate: {
+    type: Date,
+    default: null,
+  },
+  verificationHistory: [
+    {
+      status: {
+        type: String,
+        enum: ["PENDING", "VERIFIED", "REJECTED", "SUSPENDED"],
+        required: true,
+      },
+      note: {
+        type: String,
+        default: "",
+        trim: true,
+      },
+      changedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        default: null,
+      },
+      changedAt: {
+        type: Date,
+        default: Date.now,
+      },
+    },
+  ],
 });
+
+studentProfileSchema.index({ institute: 1, college: 1 });
+studentProfileSchema.index({ college: 1, department: 1 });
 
 const StudentProfile = mongoose.model("StudentProfile", studentProfileSchema);
 

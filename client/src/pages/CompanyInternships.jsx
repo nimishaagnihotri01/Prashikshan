@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { BriefcaseBusiness, Building2, ExternalLink, MapPin, Sparkles, Timer, WalletCards } from "lucide-react";
 import EmptyState from "../components/EmptyState.jsx";
 import LoadingSpinner from "../components/LoadingSpinner.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import api from "../services/api.js";
 import { getStoredAuth } from "../utils/auth.js";
+import { Alert, Badge, Button, Card, Field, PageShell, SearchBar, StatCard, VerificationBadge, inputClass, cn } from "../components/ui.jsx";
 
 const initialFormData = {
   title: "",
@@ -16,7 +18,6 @@ const initialFormData = {
   skillsRequired: "",
 };
 
-// CompanyInternships lets company users create and view their internships.
 function CompanyInternships() {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
@@ -26,6 +27,7 @@ function CompanyInternships() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
 
   const loadInternships = async () => {
     const response = await api.get("/api/company/internships");
@@ -95,155 +97,122 @@ function CompanyInternships() {
     }
   };
 
+  const filteredInternships = useMemo(() => {
+    const query = search.toLowerCase();
+
+    return internships.filter((internship) =>
+      [internship.title, internship.location, internship.duration, internship.stipend, ...(internship.skillsRequired || [])]
+        .join(" ")
+        .toLowerCase()
+        .includes(query)
+    );
+  }, [internships, search]);
+
   return (
-    <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <PageShell>
       <PageHeader
         eyebrow="Company"
         title="Company Internships"
         description="Create internship opportunities and review the internships your company posted."
       />
 
-      {message && (
-        <div className="mb-6 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
-          {message}
-        </div>
-      )}
-
-      {error && (
-        <div className="mb-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      {message && <Alert>{message}</Alert>}
+      {error && <Alert type="error">{error}</Alert>}
 
       {user?.role === "COMPANY" && (
-        <div className="grid gap-8 lg:grid-cols-[0.95fr_1.05fr]">
-          <form
-            onSubmit={handleSubmit}
-            className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm"
-          >
-            <h2 className="text-xl font-semibold text-secondary">
-              Create Internship
-            </h2>
-
-            <div className="mt-6 grid gap-5">
-              <input
-                name="title"
-                type="text"
-                placeholder="Internship title"
-                value={formData.title}
-                onChange={handleChange}
-                required
-                className="rounded-md border border-slate-300 px-4 py-3 outline-none transition focus:border-primary focus:ring-2 focus:ring-blue-100"
-              />
-              <input
-                name="company"
-                type="text"
-                placeholder="Company name"
-                value={formData.company}
-                onChange={handleChange}
-                required
-                className="rounded-md border border-slate-300 px-4 py-3 outline-none transition focus:border-primary focus:ring-2 focus:ring-blue-100"
-              />
-              <textarea
-                name="description"
-                placeholder="Description"
-                value={formData.description}
-                onChange={handleChange}
-                required
-                rows="5"
-                className="rounded-md border border-slate-300 px-4 py-3 outline-none transition focus:border-primary focus:ring-2 focus:ring-blue-100"
-              />
-              <div className="grid gap-5 sm:grid-cols-3">
-                <input
-                  name="location"
-                  type="text"
-                  placeholder="Location"
-                  value={formData.location}
-                  onChange={handleChange}
-                  required
-                  className="rounded-md border border-slate-300 px-4 py-3 outline-none transition focus:border-primary focus:ring-2 focus:ring-blue-100"
-                />
-                <input
-                  name="stipend"
-                  type="text"
-                  placeholder="Stipend"
-                  value={formData.stipend}
-                  onChange={handleChange}
-                  required
-                  className="rounded-md border border-slate-300 px-4 py-3 outline-none transition focus:border-primary focus:ring-2 focus:ring-blue-100"
-                />
-                <input
-                  name="duration"
-                  type="text"
-                  placeholder="Duration"
-                  value={formData.duration}
-                  onChange={handleChange}
-                  required
-                  className="rounded-md border border-slate-300 px-4 py-3 outline-none transition focus:border-primary focus:ring-2 focus:ring-blue-100"
-                />
+        <div className="grid gap-8 xl:grid-cols-[0.92fr_1.08fr]">
+          <form onSubmit={handleSubmit}>
+            <Card hover={false}>
+              <div className="mb-6 flex items-start gap-4">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 text-cyan-200 ring-1 ring-white/10">
+                  <Sparkles className="h-6 w-6" aria-hidden="true" />
+                </span>
+                <div>
+                  <h2 className="text-xl font-bold text-slate-950">Create Internship</h2>
+                  <p className="mt-1 text-sm leading-6 text-slate-500">Publish a polished opportunity for student applicants.</p>
+                </div>
               </div>
-              <input
-                name="skillsRequired"
-                type="text"
-                placeholder="Skills, comma separated"
-                value={formData.skillsRequired}
-                onChange={handleChange}
-                className="rounded-md border border-slate-300 px-4 py-3 outline-none transition focus:border-primary focus:ring-2 focus:ring-blue-100"
-              />
-            </div>
 
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="mt-6 w-full rounded-md bg-primary px-5 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300"
-            >
-              {isSubmitting ? "Creating..." : "Create Internship"}
-            </button>
+              <div className="grid gap-5">
+                <Field label="Internship title" icon={BriefcaseBusiness}>
+                  <input name="title" type="text" placeholder="Frontend Developer Intern" value={formData.title} onChange={handleChange} required className={cn(inputClass, "pl-11")} />
+                </Field>
+                <Field label="Company name" icon={Building2}>
+                  <input name="company" type="text" placeholder="Company name" value={formData.company} onChange={handleChange} required className={cn(inputClass, "pl-11")} />
+                </Field>
+                <Field label="Description">
+                  <textarea name="description" placeholder="Describe responsibilities, outcomes, and expectations" value={formData.description} onChange={handleChange} required rows="5" className={inputClass} />
+                </Field>
+                <div className="grid gap-5 sm:grid-cols-3">
+                  <Field label="Location" icon={MapPin}>
+                    <input name="location" type="text" placeholder="Remote" value={formData.location} onChange={handleChange} required className={cn(inputClass, "pl-11")} />
+                  </Field>
+                  <Field label="Stipend" icon={WalletCards}>
+                    <input name="stipend" type="text" placeholder="Rs 10,000/mo" value={formData.stipend} onChange={handleChange} required className={cn(inputClass, "pl-11")} />
+                  </Field>
+                  <Field label="Duration" icon={Timer}>
+                    <input name="duration" type="text" placeholder="8 weeks" value={formData.duration} onChange={handleChange} required className={cn(inputClass, "pl-11")} />
+                  </Field>
+                </div>
+                <Field label="Skills required">
+                  <input name="skillsRequired" type="text" placeholder="React, Node.js, MongoDB" value={formData.skillsRequired} onChange={handleChange} className={inputClass} />
+                </Field>
+              </div>
+
+              <Button type="submit" disabled={isSubmitting} className="mt-6 w-full" size="lg">
+                {isSubmitting ? "Creating..." : "Create Internship"}
+              </Button>
+            </Card>
           </form>
 
-          <div>
-            <h2 className="text-xl font-semibold text-secondary">
-              Your Internships
-            </h2>
-            {isLoading && (
-              <div className="mt-4">
-                <LoadingSpinner label="Loading internships..." />
-              </div>
+          <div className="grid gap-5 content-start">
+            <div className="grid gap-5 sm:grid-cols-2">
+              <StatCard title="Posted roles" value={internships.length} helper="Created by your company" icon={BriefcaseBusiness} />
+              <StatCard title="Visible listings" value={filteredInternships.length} helper="Matching current search" icon={ExternalLink} tone="accent" />
+            </div>
+
+            <Card hover={false} className="p-4">
+              <SearchBar value={search} onChange={setSearch} placeholder="Search your internships" />
+            </Card>
+
+            {isLoading && <LoadingSpinner label="Loading internships..." />}
+            {!isLoading && filteredInternships.length === 0 && (
+              <EmptyState title="No internships found" message="Create your first internship using the form." />
             )}
-            {!isLoading && internships.length === 0 && (
-              <div className="mt-4">
-                <EmptyState
-                  title="No internships yet"
-                  message="Create your first internship using the form."
-                />
-              </div>
-            )}
-            <div className="mt-4 grid gap-4">
-              {internships.map((internship) => (
-                <article
-                  key={internship._id}
-                  className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
-                >
-                  <h3 className="text-lg font-semibold text-secondary">
-                    {internship.title}
-                  </h3>
-                  <p className="mt-2 text-sm text-slate-600">
-                    {internship.location} - {internship.duration} -{" "}
-                    {internship.stipend}
-                  </p>
-                  <Link
-                    to={`/internships/${internship._id}`}
-                    className="mt-4 inline-flex rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-primary hover:text-primary"
-                  >
-                    View
-                  </Link>
-                </article>
+            <div className="grid gap-4">
+              {filteredInternships.map((internship) => (
+                <Card key={internship._id} className="p-5">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <h3 className="text-lg font-bold text-slate-950">{internship.title}</h3>
+                      <p className="mt-2 text-sm text-slate-600">
+                        {internship.location} - {internship.duration} - {internship.stipend}
+                      </p>
+                      <div className="mt-3">
+                        <VerificationBadge
+                          role="COMPANY"
+                          status={internship.createdBy?.verificationStatus || user?.verificationStatus}
+                          verifiedBy={internship.createdBy?.verifiedBy}
+                          verifiedAt={internship.createdBy?.verifiedAt}
+                        />
+                      </div>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {internship.skillsRequired?.slice(0, 4).map((skill) => (
+                          <Badge key={skill} tone="default">{skill}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                    <Button as={Link} to={`/internships/${internship._id}`} variant="outline" size="sm" icon={ExternalLink}>
+                      View
+                    </Button>
+                  </div>
+                </Card>
               ))}
             </div>
           </div>
         </div>
       )}
-    </section>
+    </PageShell>
   );
 }
 

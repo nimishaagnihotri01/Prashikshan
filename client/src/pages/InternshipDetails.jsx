@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, BriefcaseBusiness, MapPin, Send, Timer, WalletCards } from "lucide-react";
 import api from "../services/api.js";
 import LoadingSpinner from "../components/LoadingSpinner.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import { getStoredAuth } from "../utils/auth.js";
+import { Alert, Badge, Button, Card, PageShell, VerificationBadge } from "../components/ui.jsx";
 
-// InternshipDetails shows one internship and lets students apply.
 function InternshipDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -65,92 +66,107 @@ function InternshipDetails() {
 
   if (isLoading) {
     return (
-      <section className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
+      <PageShell className="max-w-5xl">
         <LoadingSpinner label="Loading internship..." />
-      </section>
+      </PageShell>
     );
   }
 
   if (error && !internship) {
     return (
-      <section className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      </section>
+      <PageShell className="max-w-5xl">
+        <Alert type="error">{error}</Alert>
+      </PageShell>
     );
   }
 
   return (
-    <section className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
-      <Link to="/internships" className="text-sm font-semibold text-primary">
+    <PageShell className="max-w-5xl">
+      <Button as={Link} to="/internships" variant="ghost" icon={ArrowLeft}>
         Back to internships
-      </Link>
+      </Button>
 
-      <article className="mt-6 rounded-lg border border-slate-200 bg-white p-8 shadow-sm">
-        <PageHeader
-          eyebrow={internship.company}
-          title={internship.title}
-          description="Review the role details and apply if it matches your profile."
-        />
-
-        <div className="mt-6 grid gap-4 text-sm text-slate-600 sm:grid-cols-3">
-          <p>Location: {internship.location}</p>
-          <p>Duration: {internship.duration}</p>
-          <p>Stipend: {internship.stipend}</p>
-        </div>
-
-        <div className="mt-8">
-          <h2 className="text-lg font-semibold text-secondary">Description</h2>
-          <p className="mt-3 leading-7 text-slate-600">{internship.description}</p>
-        </div>
-
-        <div className="mt-8">
-          <h2 className="text-lg font-semibold text-secondary">Skills Required</h2>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {internship.skillsRequired?.length > 0 ? (
-              internship.skillsRequired.map((skill) => (
-                <span
-                  key={skill}
-                  className="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-700"
-                >
-                  {skill}
-                </span>
-              ))
-            ) : (
-              <p className="text-slate-600">No specific skills listed.</p>
-            )}
+      <Card hover={false} className="mt-6 overflow-hidden p-0">
+        <div className="bg-brand-gradient p-8 text-white">
+          <div className="flex flex-wrap items-center gap-3">
+            <Badge tone="accent" className="bg-white/15 text-white ring-white/20">
+              {internship.company}
+            </Badge>
+            <VerificationBadge
+              role="COMPANY"
+              status={internship.createdBy?.verificationStatus}
+              verifiedBy={internship.createdBy?.verifiedBy}
+              verifiedAt={internship.createdBy?.verifiedAt}
+              className="bg-white/15 text-white ring-white/25"
+            />
           </div>
-        </div>
-
-        {message && (
-          <div className="mt-6 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
-            {message}
-          </div>
-        )}
-
-        {error && (
-          <div className="mt-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            {error}
-          </div>
-        )}
-
-        {user?.role === "STUDENT" ? (
-          <button
-            type="button"
-            onClick={handleApply}
-            disabled={isApplying}
-            className="mt-8 rounded-md bg-primary px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300"
-          >
-            {isApplying ? "Applying..." : "Apply Now"}
-          </button>
-        ) : (
-          <p className="mt-8 text-sm text-slate-600">
-            Login as a student to apply for this internship.
+          <h1 className="mt-4 max-w-3xl text-4xl font-extrabold tracking-tight">
+            {internship.title}
+          </h1>
+          <p className="mt-4 max-w-2xl text-white/80">
+            Review the role details and apply if it matches your profile.
           </p>
-        )}
-      </article>
-    </section>
+        </div>
+
+        <div className="p-6 sm:p-8">
+          <div className="grid gap-4 sm:grid-cols-3">
+            {[
+              { label: internship.location, icon: MapPin },
+              { label: internship.duration, icon: Timer },
+              { label: internship.stipend, icon: WalletCards },
+            ].map((item) => (
+              <div key={item.label} className="rounded-xl border border-slate-300/15 bg-slate-100/55 p-4">
+                <item.icon className="h-5 w-5 text-highlight" aria-hidden="true" />
+                <p className="mt-3 text-sm font-semibold text-slate-700">{item.label}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-8">
+            <PageHeader
+              eyebrow="Role brief"
+              title="Description"
+              description={internship.description}
+            />
+          </div>
+
+          <div className="mt-2">
+            <h2 className="text-lg font-bold text-slate-950">Skills Required</h2>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {internship.skillsRequired?.length > 0 ? (
+                internship.skillsRequired.map((skill) => (
+                  <Badge key={skill} tone="primary">
+                    {skill}
+                  </Badge>
+                ))
+              ) : (
+                <p className="text-slate-600">No specific skills listed.</p>
+              )}
+            </div>
+          </div>
+
+          {message && <Alert className="mt-6">{message}</Alert>}
+          {error && <Alert type="error" className="mt-6">{error}</Alert>}
+
+          {user?.role === "STUDENT" ? (
+            <Button
+              type="button"
+              onClick={handleApply}
+              disabled={isApplying}
+              className="mt-8"
+              icon={Send}
+            >
+              {isApplying ? "Applying..." : "Apply Now"}
+            </Button>
+          ) : (
+            <div className="mt-8 rounded-xl border border-slate-300/15 bg-slate-100/55 p-5 text-sm text-slate-600">
+              <BriefcaseBusiness className="mb-3 h-5 w-5 text-highlight" aria-hidden="true" />
+              Login as a student to apply for this internship.
+            </div>
+          )}
+        </div>
+      </Card>
+    </PageShell>
   );
 }
 

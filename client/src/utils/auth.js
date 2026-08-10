@@ -1,4 +1,4 @@
-export const APP_ROLES = ["STUDENT", "COMPANY", "FACULTY"];
+export const APP_ROLES = ["STUDENT", "COMPANY", "FACULTY", "ADMIN"];
 
 export const getStoredAuth = () => {
   const token = localStorage.getItem("token");
@@ -16,7 +16,7 @@ export const getStoredAuth = () => {
     }
 
     return { token, user };
-  } catch (error) {
+  } catch {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     return { token: null, user: null };

@@ -16,6 +16,10 @@ api.interceptors.request.use((config) => {
     config.headers.Authorization = `Bearer ${token}`;
   }
 
+  if (typeof window !== "undefined" && config.data instanceof window.FormData) {
+    delete config.headers["Content-Type"];
+  }
+
   return config;
 });
 

@@ -47,6 +47,9 @@ const internshipSchema = new mongoose.Schema({
   },
 });
 
+internshipSchema.index({ createdBy: 1, createdAt: -1 });
+internshipSchema.index({ createdAt: -1 });
+
 const Internship = mongoose.model("Internship", internshipSchema);
 
 export default Internship;

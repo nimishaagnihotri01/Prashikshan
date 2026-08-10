@@ -32,6 +32,20 @@ export const protect = async (req, res, next) => {
       });
     }
 
+    if (user.verificationStatus === "SUSPENDED") {
+      return res.status(403).json({
+        success: false,
+        message: "Your account is suspended",
+      });
+    }
+
+    if (["COMPANY", "FACULTY"].includes(user.role) && user.verificationStatus !== "VERIFIED") {
+      return res.status(403).json({
+        success: false,
+        message: "Your account must be verified before accessing this resource",
+      });
+    }
+
     req.user = user;
     return next();
   } catch (error) {

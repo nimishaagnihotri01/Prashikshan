@@ -1,6 +1,10 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User, { USER_ROLES } from "../models/User.js";
+import CompanyProfile from "../models/CompanyProfile.js";
+import FacultyProfile from "../models/FacultyProfile.js";
+import StudentProfile from "../models/StudentProfile.js";
+import { filePath } from "../middleware/uploadMiddleware.js";
 
 // generateToken creates a signed JWT containing the user's MongoDB id.
 const generateToken = (user) => {
@@ -46,6 +50,62 @@ export const registerUser = async (req, res, next) => {
       });
     }
 
+    if (role === "ADMIN") {
+      return res.status(403).json({
+        success: false,
+        message: "Admin accounts are created manually by the platform owner",
+      });
+    }
+
+    if (role === "COMPANY") {
+      const requiredCompanyFields = [
+        "companyName",
+        "industry",
+        "website",
+        "linkedinPage",
+        "officialEmail",
+        "hrContactName",
+        "hrContactNumber",
+        "address",
+        "gstNumber",
+        "cinNumber",
+      ];
+      const missingField = requiredCompanyFields.find((field) => !req.body[field]);
+
+      if (missingField) {
+        return res.status(400).json({
+          success: false,
+          message: "Company name, industry, website, LinkedIn page, official email, HR contact, phone, address, GST number, and CIN number are required",
+        });
+      }
+
+      if (!req.files?.registrationCertificate?.[0]) {
+        return res.status(400).json({
+          success: false,
+          message: "Company registration certificate is required",
+        });
+      }
+    }
+
+    if (role === "FACULTY") {
+      const requiredFacultyFields = ["college", "department", "employeeId", "officialEmail"];
+      const missingField = requiredFacultyFields.find((field) => !req.body[field]);
+
+      if (missingField) {
+        return res.status(400).json({
+          success: false,
+          message: "College, department, employee ID, and official college email are required",
+        });
+      }
+
+      if (!req.files?.facultyIdCard?.[0] || !req.files?.appointmentLetter?.[0]) {
+        return res.status(400).json({
+          success: false,
+          message: "Faculty ID card and appointment letter are required",
+        });
+      }
+    }
+
     const normalizedEmail = email.toLowerCase().trim();
     const existingUser = await User.findOne({ email: normalizedEmail });
 
@@ -59,12 +119,74 @@ export const registerUser = async (req, res, next) => {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
-    await User.create({
+    const institute = req.body.institute || req.body.college || "";
+
+    const user = await User.create({
       name: name.trim(),
       email: normalizedEmail,
       password: hashedPassword,
       role,
+      institute: ["STUDENT", "FACULTY"].includes(role) ? institute : "",
+      verificationStatus: role === "ADMIN" ? "VERIFIED" : "PENDING",
     });
+
+    if (role === "COMPANY") {
+      await CompanyProfile.create({
+        user: user._id,
+        companyName: req.body.companyName || name,
+        industry: req.body.industry || "",
+        website: req.body.website || "",
+        linkedinPage: req.body.linkedinPage || "",
+        officialEmail: req.body.officialEmail || normalizedEmail,
+        hrContactName: req.body.hrContactName || "",
+        hrContactNumber: req.body.hrContactNumber || "",
+        address: req.body.address || "",
+        gstNumber: req.body.gstNumber || "",
+        cinNumber: req.body.cinNumber || "",
+        registrationCertificate: filePath(req.files?.registrationCertificate?.[0]),
+        companyLogo: filePath(req.files?.companyLogo?.[0]),
+        documents: [
+          filePath(req.files?.registrationCertificate?.[0]),
+          filePath(req.files?.companyLogo?.[0]),
+        ].filter(Boolean),
+      });
+    }
+
+    if (role === "FACULTY") {
+      await FacultyProfile.create({
+        user: user._id,
+        facultyName: name.trim(),
+        college: req.body.college || "",
+        institute,
+        department: req.body.department || "",
+        employeeId: req.body.employeeId || "",
+        officialEmail: req.body.officialEmail || normalizedEmail,
+        facultyIdCard: filePath(req.files?.facultyIdCard?.[0]),
+        appointmentLetter: filePath(req.files?.appointmentLetter?.[0]),
+        documents: [
+          filePath(req.files?.facultyIdCard?.[0]),
+          filePath(req.files?.appointmentLetter?.[0]),
+        ].filter(Boolean),
+      });
+    }
+
+    if (role === "STUDENT") {
+      await StudentProfile.create({
+        user: user._id,
+        college: req.body.college || "",
+        institute,
+        department: req.body.department || "",
+        semester: req.body.semester || "",
+        enrollmentNumber: req.body.enrollmentNumber || "",
+        skills: toArray(req.body.skills),
+        collegeIdCard: filePath(req.files?.collegeIdCard?.[0]),
+        resume: filePath(req.files?.resume?.[0]),
+        resumeLink: req.body.resumeLink || "",
+        portfolioLink: req.body.portfolioLink || req.body.portfolio || "",
+        githubLink: req.body.githubLink || req.body.github || "",
+        linkedinLink: req.body.linkedinLink || req.body.linkedin || "",
+      });
+    }
 
     return res.status(201).json({
       success: true,
@@ -107,6 +229,33 @@ export const loginUser = async (req, res, next) => {
       });
     }
 
+    if (user.verificationStatus === "SUSPENDED") {
+      return res.status(403).json({
+        success: false,
+        message: "Your account is currently suspended. Please contact the platform administrator.",
+      });
+    }
+
+    if (user.role === "COMPANY" && user.verificationStatus !== "VERIFIED") {
+      return res.status(403).json({
+        success: false,
+        message:
+          user.verificationStatus === "REJECTED"
+            ? "Your organization verification request was rejected by the platform administrator."
+            : "Your organization is currently under verification by the platform administrator.",
+      });
+    }
+
+    if (user.role === "FACULTY" && user.verificationStatus !== "VERIFIED") {
+      return res.status(403).json({
+        success: false,
+        message:
+          user.verificationStatus === "REJECTED"
+            ? "Your faculty verification request was rejected by a company verifier."
+            : "Your faculty account is awaiting company verification.",
+      });
+    }
+
     const token = generateToken(user);
 
     return res.status(200).json({
@@ -117,6 +266,11 @@ export const loginUser = async (req, res, next) => {
         name: user.name,
         email: user.email,
         role: user.role,
+        institute: user.institute,
+        verificationStatus: user.verificationStatus,
+        verifiedBy: user.verifiedBy,
+        verifiedAt: user.verifiedAt,
+        verificationRemarks: user.verificationRemarks,
         createdAt: user.createdAt,
       },
     });
@@ -125,9 +279,22 @@ export const loginUser = async (req, res, next) => {
   }
 };
 
+const toArray = (value) => {
+  if (Array.isArray(value)) {
+    return value.map((item) => String(item).trim()).filter(Boolean);
+  }
+
+  if (typeof value === "string") {
+    return value.split(",").map((item) => item.trim()).filter(Boolean);
+  }
+
+  return [];
+};
+
 // getCurrentUser returns the authenticated user attached by authMiddleware.
 export const getCurrentUser = async (req, res) => {
   return res.status(200).json({
+    success: true,
     user: req.user,
   });
 };

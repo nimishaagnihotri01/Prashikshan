@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Eye, EyeOff, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
 import api from "../services/api.js";
+import { Alert, Badge, Button, Card, Field, PageShell, inputClass, cn } from "../components/ui.jsx";
 
-// Login page authenticates the user and stores the JWT in localStorage.
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -11,6 +12,7 @@ function Login() {
     email: "",
     password: "",
   });
+  const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -50,68 +52,91 @@ function Login() {
   };
 
   return (
-    <section className="mx-auto flex max-w-md flex-col px-4 py-16 sm:px-6">
-      <div className="rounded-lg border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="text-3xl font-bold text-secondary">Login</h1>
-        <p className="mt-3 text-slate-600">
-          Sign in with your registered email and password to access your dashboard.
-        </p>
-
-        {message && (
-          <div className="mt-6 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
-            {message}
+    <div className="bg-premium-radial">
+      <PageShell className="grid min-h-[calc(100vh-150px)] items-center gap-8 lg:grid-cols-[0.95fr_1.05fr]">
+        <div className="hidden lg:block">
+          <Badge tone="primary">Secure access</Badge>
+          <h1 className="mt-5 max-w-xl text-5xl font-extrabold tracking-tight text-slate-950">
+            Welcome back to your Prashikshan workspace.
+          </h1>
+          <p className="mt-5 max-w-xl text-lg leading-8 text-slate-600">
+            Continue managing internships, applications, student profiles, and academic oversight from a polished role-based dashboard.
+          </p>
+          <div className="mt-8 grid max-w-lg gap-4">
+            {["JWT-backed authentication", "Role-aware navigation", "Responsive SaaS dashboard"].map((item) => (
+              <div key={item} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/8 p-4 shadow-soft backdrop-blur-xl">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-cyan-200 ring-1 ring-white/10">
+                  <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <span className="font-semibold text-slate-700">{item}</span>
+              </div>
+            ))}
           </div>
-        )}
+        </div>
 
-        {error && (
-          <div className="mt-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            {error}
-          </div>
-        )}
-
-        <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
-          <div>
-            <label className="block text-sm font-medium text-slate-700" htmlFor="email">
-              Email address
-            </label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              placeholder="student@example.com"
-              value={formData.email}
-              onChange={handleChange}
-              required
-              className="mt-2 w-full rounded-md border border-slate-300 px-4 py-3 outline-none transition focus:border-primary focus:ring-2 focus:ring-blue-100"
-            />
+        <Card hover={false} className="mx-auto w-full max-w-md p-7 sm:p-8">
+          <div className="mb-8">
+            <Badge tone="secondary">Login</Badge>
+            <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-950">
+              Sign in
+            </h2>
+            <p className="mt-3 leading-7 text-slate-600">
+              Use your registered email and password to access your dashboard.
+            </p>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-slate-700" htmlFor="password">
-              Password
-            </label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              placeholder="Enter password"
-              value={formData.password}
-              onChange={handleChange}
-              required
-              className="mt-2 w-full rounded-md border border-slate-300 px-4 py-3 outline-none transition focus:border-primary focus:ring-2 focus:ring-blue-100"
-            />
-          </div>
+          {message && <Alert>{message}</Alert>}
+          {error && <Alert type="error">{error}</Alert>}
 
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full rounded-md bg-primary px-5 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300"
-          >
-            {isSubmitting ? "Logging in..." : "Login"}
-          </button>
-        </form>
-      </div>
-    </section>
+          <form className="space-y-5" onSubmit={handleSubmit}>
+            <Field label="Email address" icon={Mail}>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                placeholder="student@example.com"
+                value={formData.email}
+                onChange={handleChange}
+                required
+                className={cn(inputClass, "pl-11")}
+              />
+            </Field>
+
+            <Field label="Password" icon={LockKeyhole}>
+              <input
+                id="password"
+                name="password"
+                type={showPassword ? "text" : "password"}
+                placeholder="Enter password"
+                value={formData.password}
+                onChange={handleChange}
+                required
+                className={cn(inputClass, "pl-11 pr-12")}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((current) => !current)}
+                className="absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100/60 hover:text-highlight"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </Field>
+
+            <Button type="submit" disabled={isSubmitting} className="w-full" size="lg">
+              {isSubmitting ? "Logging in..." : "Login"}
+            </Button>
+          </form>
+
+          <p className="mt-6 text-center text-sm text-slate-600">
+            New to Prashikshan?{" "}
+            <Link to="/register" className="font-semibold text-highlight hover:text-accent">
+              Create an account
+            </Link>
+          </p>
+        </Card>
+      </PageShell>
+    </div>
   );
 }
 

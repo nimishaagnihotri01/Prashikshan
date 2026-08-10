@@ -1,5 +1,6 @@
 import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
 import EmptyState from "./EmptyState.jsx";
+import { Button } from "./ui.jsx";
 import { getStoredAuth } from "../utils/auth.js";
 
 function ProtectedRoute({ allowedRoles }) {
@@ -18,12 +19,9 @@ function ProtectedRoute({ allowedRoles }) {
           message="This workspace is not available for your account role."
         />
         <div className="mt-6 text-center">
-          <Link
-            to="/dashboard"
-            className="inline-flex rounded-md bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
-          >
+          <Button as={Link} to="/dashboard">
             Go to Dashboard
-          </Link>
+          </Button>
         </div>
       </section>
     );

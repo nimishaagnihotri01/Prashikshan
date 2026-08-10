@@ -58,7 +58,7 @@ export const createInternship = async (req, res, next) => {
 
     const populatedInternship = await internship.populate(
       "createdBy",
-      "name email role"
+      "name email role verificationStatus verifiedBy verifiedAt"
     );
 
     return res.status(201).json({
@@ -75,12 +75,17 @@ export const createInternship = async (req, res, next) => {
 export const getInternships = async (req, res, next) => {
   try {
     const internships = await Internship.find()
-      .populate("createdBy", "name email role")
+      .populate("createdBy", "name email role verificationStatus verifiedBy verifiedAt")
       .sort({ createdAt: -1 });
+    const sortedInternships = internships.sort((left, right) => {
+      const leftVerified = left.createdBy?.verificationStatus === "VERIFIED" ? 1 : 0;
+      const rightVerified = right.createdBy?.verificationStatus === "VERIFIED" ? 1 : 0;
+      return rightVerified - leftVerified || new Date(right.createdAt) - new Date(left.createdAt);
+    });
 
     return res.status(200).json({
       success: true,
-      internships,
+      internships: sortedInternships,
     });
   } catch (error) {
     return next(error);
@@ -98,7 +103,7 @@ export const getCompanyInternships = async (req, res, next) => {
     }
 
     const internships = await Internship.find({ createdBy: req.user._id })
-      .populate("createdBy", "name email role")
+      .populate("createdBy", "name email role verificationStatus verifiedBy verifiedAt")
       .sort({ createdAt: -1 });
 
     return res.status(200).json({
@@ -115,7 +120,7 @@ export const getInternshipById = async (req, res, next) => {
   try {
     const internship = await Internship.findById(req.params.id).populate(
       "createdBy",
-      "name email role"
+      "name email role verificationStatus verifiedBy verifiedAt"
     );
 
     if (!internship) {
